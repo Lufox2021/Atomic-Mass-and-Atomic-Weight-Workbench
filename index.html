@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atomic Mass &amp; Atomic Weight Workbench</title>
+<meta name="claude:search" content="A general chemistry practice tool for reading nuclide symbols, telling mass number from atomic mass, atomic weight and molar mass, and calculating average atomic mass from isotope data. Students work step-by-step problems with hints, take a scored test, and use a pop-up periodic table of periods 1 to 5. Also called an isotope and atomic weight calculator or workbench.">
+<style>
+:root{
+  --ink:#1d2433; --muted:#5b6475; --line:#d8dde6; --bg:#f6f7fa; --card:#fff;
+  --accent:#2457a6; --accent-soft:#e7eefa; --ok:#1f8a4c; --ok-soft:#e5f5ec;
+  --bad:#c0392b; --bad-soft:#fbeaea; --warn:#b7791f; --warn-soft:#fdf5e4;
+  --metal:#dbe7f7; --metalloid:#e9f3d6; --nonmetal:#fde9cf; --noble:#eadff7;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.hwrap{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:1.15rem;margin:0 14px 0 0;font-weight:650}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:7px;cursor:pointer}
+nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.small{padding:3px 9px;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:default}
+.spacer{flex:1}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 140px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0 0 14px}
+.card h2{margin:0 0 8px;font-size:1.1rem}
+.card h3{margin:14px 0 6px;font-size:1rem}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.typebar button{font:inherit;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer}
+.typebar button.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+select,input[type=text],input[type=number],textarea{font:inherit;padding:5px 8px;border:1.5px solid var(--line);border-radius:6px;background:#fff}
+input.ans{width:120px}
+input.ans.wide{width:170px}
+input.ans.narrow{width:70px}
+.f-ok{border-color:var(--ok)!important;background:var(--ok-soft)!important}
+.f-bad{border-color:var(--bad)!important;background:var(--bad-soft)!important}
+.f-empty{border-color:var(--warn)!important}
+.f-shown{border-color:var(--accent)!important;background:var(--accent-soft)!important}
+.step{border-left:4px solid var(--line);padding:6px 0 6px 14px;margin:14px 0}
+.step.locked{opacity:.4;pointer-events:none}
+.step.done{border-left-color:var(--ok)}
+.step .stitle{font-weight:650;margin-bottom:6px}
+.msgs{margin-top:8px}
+.msg{padding:6px 10px;border-radius:6px;margin:4px 0;font-size:.95rem}
+.msg.ok{background:var(--ok-soft);color:#145c33}
+.msg.bad{background:var(--bad-soft);color:#8b2a20}
+.msg.warn{background:var(--warn-soft);color:#7a5212}
+.msg.info{background:var(--accent-soft);color:#1d3f7a}
+.fld{display:inline-flex;flex-direction:column;gap:2px;margin:4px 12px 4px 0;vertical-align:top}
+.fld label{font-size:.85rem;color:var(--muted)}
+table.data{border-collapse:collapse;margin:8px 0}
+table.data th,table.data td{border:1px solid var(--line);padding:5px 10px;text-align:center}
+table.data th{background:#f0f3f8;font-weight:600}
+/* nuclide symbol */
+.nuc{display:inline-flex;align-items:center;font-family:"Times New Roman",Georgia,serif;line-height:1}
+.nuc .ss{display:inline-flex;flex-direction:column;align-items:flex-end;margin-right:2px}
+.nuc .ss span{font-size:.55em}
+.nuc .ss .sup{margin-bottom:.15em}
+.nuc .el{font-size:1em}
+.nuc .chg{font-size:.55em;align-self:flex-start;margin-left:1px}
+.big{font-size:3.2rem}
+.mid{font-size:1.6rem}
+.inl{font-size:1.25em;vertical-align:middle}
+/* symbol builder */
+.builder{display:inline-grid;grid-template-columns:auto auto auto;grid-template-rows:auto auto;gap:4px 6px;align-items:center;padding:10px 16px;border:1px dashed var(--line);border-radius:10px;background:#fbfcfe}
+.builder .bA{grid-column:1;grid-row:1}
+.builder .bZ{grid-column:1;grid-row:2}
+.builder .bX{grid-column:2;grid-row:1 / span 2}
+.builder .bQ{grid-column:3;grid-row:1}
+.builder input{width:64px;text-align:center}
+.builder .bX input{width:72px;height:64px;font-size:1.8rem;font-family:"Times New Roman",Georgia,serif}
+.chain{font-size:1.02rem;margin:8px 0;padding:10px 12px;background:#fbfcfe;border:1px solid var(--line);border-radius:8px;overflow-x:auto;white-space:nowrap}
+.result{border:1px solid var(--ok);background:var(--ok-soft);border-radius:8px;padding:10px 12px;margin-top:10px}
+.score{font-weight:650}
+/* periodic table panel */
+#ptPanel{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:2px solid var(--accent);box-shadow:0 -4px 14px rgba(0,0,0,.12);padding:10px 12px 12px;max-height:62vh;overflow:auto;display:none}
+#ptPanel.open{display:block}
+.ptgrid{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));gap:3px;min-width:640px}
+.pte{border:1px solid #c9d0dc;border-radius:4px;padding:2px 3px;font-size:.7rem;cursor:pointer;text-align:center;line-height:1.15}
+.pte b{display:block;font-size:.95rem}
+.pte.metal{background:var(--metal)} .pte.metalloid{background:var(--metalloid)} .pte.nonmetal{background:var(--nonmetal)} .pte.noble{background:var(--noble)}
+.pte.sel{outline:2px solid var(--accent)}
+.pte.off{opacity:.35}
+.legend span{display:inline-block;padding:1px 8px;border-radius:4px;margin-right:6px;font-size:.8rem;border:1px solid #c9d0dc}
+#ptInfo{margin-top:8px;font-size:.92rem}
+/* overview */
+.ov h2{font-size:1.12rem}
+.ov table.data td{text-align:left}
+.ov .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:1.05rem;background:#fbfcfe;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0;overflow-x:auto}
+.ov .callout{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.diag{display:flex;gap:26px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.diag .labels div{margin:5px 0}
+.tag{display:inline-block;min-width:22px;padding:0 6px;border-radius:4px;color:#fff;font-weight:650;text-align:center;margin-right:6px}
+.tA{background:#2457a6}.tZ{background:#1f8a4c}.tX{background:#7a4cb0}.tQ{background:#b7791f}
+.hidden{display:none!important}
+.tabpage{display:none}.tabpage.show{display:block}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.pill{display:inline-block;background:#eef1f6;border-radius:999px;padding:1px 9px;font-size:.82rem;margin:2px}
+@media (max-width:640px){ .big{font-size:2.5rem} h1{font-size:1rem} }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <h1>Atomic Mass &amp; Atomic Weight Workbench</h1>
+    <nav id="tabs">
+      <button data-tab="overview">Overview</button>
+      <button data-tab="teaching" class="active">Teaching</button>
+      <button data-tab="test">Test</button>
+      <button data-tab="instructor">Instructor</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn" id="ptBtn">Periodic Table</button>
+  </div>
+</header>
+
+<main>
+<!-- ================= OVERVIEW ================= -->
+<section class="tabpage ov" id="page-overview">
+  <div class="card">
+    <h2>1. What's inside an atom</h2>
+    <p>An atom has a tiny nucleus of <b>protons</b> and <b>neutrons</b> (together called <b>nucleons</b>), surrounded by <b>electrons</b>. Atomic masses are so small that chemists use a special unit, the <b>unified atomic mass unit</b>, symbol <b>u</b> (also called the dalton, Da).</p>
+    <table class="data">
+      <tr><th>Particle</th><th>Charge</th><th>Mass (u)</th><th>Where</th></tr>
+      <tr><td>proton, p</td><td>+1</td><td>1.007276</td><td>nucleus</td></tr>
+      <tr><td>neutron, n</td><td>0</td><td>1.008665</td><td>nucleus</td></tr>
+      <tr><td>electron, e</td><td>−1</td><td>0.000549</td><td>around the nucleus</td></tr>
+    </table>
+    <p class="muted">Protons and neutrons each weigh about 1 u. An electron weighs about 1/1836 as much as a proton.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Reading a nuclide symbol</h2>
+    <p>A <b>nuclide</b> is one particular kind of atom: a set number of protons and neutrons. Its symbol packs four pieces of information around the element symbol.</p>
+    <div class="diag">
+      <span class="nuc big" id="ovSym"></span>
+      <div class="labels">
+        <div><span class="tag tA">A</span><b>Mass number</b> (upper left) = protons + neutrons. A whole-number count, with no unit.</div>
+        <div><span class="tag tZ">Z</span><b>Atomic number</b> (lower left) = number of protons. Z decides which element it is.</div>
+        <div><span class="tag tX">X</span><b>Element symbol</b>. It always agrees with Z: every Cl atom has Z = 17.</div>
+        <div><span class="tag tQ">±</span><b>Charge</b> (upper right), only for ions. It changes the electron count, nothing else.</div>
+      </div>
+    </div>
+    <div class="eq">protons = Z &nbsp;&nbsp;|&nbsp;&nbsp; neutrons = A − Z &nbsp;&nbsp;|&nbsp;&nbsp; electrons = Z − charge</div>
+    <p>A positive ion has <i>lost</i> electrons; a negative ion has <i>gained</i> them. So <span class="nuc inl" data-nuc="37,17,Cl,-1"></span> has 17 p, 20 n, and 18 e, while <span class="nuc inl" data-nuc="24,12,Mg,2"></span> has 12 p, 12 n, and 10 e.</p>
+    <p><b>Isotopes</b> are atoms of the same element (same Z) with different numbers of neutrons (different A): <span class="nuc inl" data-nuc="35,17,Cl,0"></span> and <span class="nuc inl" data-nuc="37,17,Cl,0"></span> are both chlorine. You will often see a nuclide written without Z, as ³⁵Cl or chlorine-35, because the symbol already tells you Z.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Four numbers that students mix up</h2>
+    <p>Chlorine shows all four. They look alike, but they answer different questions.</p>
+    <div style="overflow-x:auto">
+    <table class="data">
+      <tr><th></th><th>Mass number, A</th><th>Atomic mass of a nuclide, m<sub>a</sub></th><th>Standard atomic weight, A<sub>r</sub></th><th>Molar mass, M</th></tr>
+      <tr><td><b>Chlorine example</b></td><td>35 or 37</td><td>34.968853 u (³⁵Cl)<br>36.965903 u (³⁷Cl)</td><td>35.45</td><td>35.45 g/mol</td></tr>
+      <tr><td><b>Describes</b></td><td>one nuclide</td><td>one atom of one nuclide</td><td>the element as found in nature (a mix of isotopes)</td><td>one mole of the element's atoms, natural mix</td></tr>
+      <tr><td><b>Unit</b></td><td>none (a count)</td><td>u (older books: amu)</td><td>none (a ratio to 1 u)</td><td>g/mol</td></tr>
+      <tr><td><b>Comes from</b></td><td>counting p + n</td><td>measured with a mass spectrometer, against ¹²C</td><td>weighted average of the nuclide masses, divided by 1 u</td><td>A<sub>r</sub> × 1 g/mol</td></tr>
+      <tr><td><b>Where you see it</b></td><td>nuclide symbol</td><td>isotope tables</td><td>the periodic table</td><td>stoichiometry problems</td></tr>
+    </table>
+    </div>
+    <div class="callout"><b>Key idea:</b> no single chlorine atom has a mass of 35.45 u. Every Cl atom is either about 34.97 u or about 36.97 u. The value 35.45 is an <i>average</i> over the natural mixture, which is about 76% ³⁵Cl and 24% ³⁷Cl.</div>
+    <p class="muted"><b>About the names (IUPAC):</b> "atomic weight" and "relative atomic mass" mean the same thing, and both are pure numbers with no unit, because they are defined as a mass divided by 1 u. The quantity that carries g/mol is the molar mass. Many textbooks write "atomic weight 35.45 g/mol"; IUPAC would write A<sub>r</sub>(Cl) = 35.45 and M(Cl) = 35.45 g/mol.</p>
+  </div>
+
+  <div class="card">
+    <h2>4. The unified atomic mass unit</h2>
+    <div class="eq">1 u = 1/12 of the mass of one ¹²C atom = 1.66054 × 10<sup>−24</sup> g</div>
+    <p>So by definition one ¹²C atom has a mass of exactly 12 u. Every other atomic mass is measured relative to ¹²C. If an atom is 1.33291 times as heavy as a ¹²C atom, its mass is 1.33291 × 12 u = 15.995 u (that is ¹⁶O).</p>
+    <p>To go between u and grams for a single atom, use the conversion factor 1.66054 × 10<sup>−24</sup> g/u. One ³⁵Cl atom: 34.968853 u × 1.66054 × 10<sup>−24</sup> g/u = 5.8067 × 10<sup>−23</sup> g.</p>
+    <p class="muted">"amu" (atomic mass unit) is the older name you'll see in many textbooks. Today's u and the dalton (Da) are the same unit, based on ¹²C.</p>
+  </div>
+
+  <div class="card">
+    <h2>5. Why isn't ³⁵Cl exactly 35 u? (mass defect)</h2>
+    <p>Add up the parts of a helium-4 atom: 2 protons + 2 neutrons + 2 electrons = 2(1.007276) + 2(1.008665) + 2(0.000549) = <b>4.032980 u</b>. The measured mass of a ⁴He atom is only <b>4.002603 u</b>. The missing 0.030377 u is the <b>mass defect</b>.</p>
+    <p>When nucleons bind together into a nucleus, energy is released, and by Einstein's E = mc² that energy carries mass away. The mass defect of ⁴He equals about 28.3 MeV of binding energy (1 u ≈ 931.5 MeV).</p>
+    <p>Every nucleus has a mass defect of a little under 1% of its mass. Since the scale is set by ¹²C, which has its own mass defect, these effects mostly cancel, and nuclide masses stay close to their mass numbers, but not equal to them: ³⁵Cl is 34.968853 u.</p>
+    <div class="callout">Bottom line for calculations: <b>never use the mass number in place of the atomic mass</b>. A is a count; m<sub>a</sub> is a measured mass.</div>
+  </div>
+
+  <div class="card">
+    <h2>6. Average atomic mass: a weighted average</h2>
+    <p>Natural chlorine is 75.8% ³⁵Cl and 24.2% ³⁷Cl. Each isotope counts in proportion to how common it is:</p>
+    <div class="eq">average atomic mass = Σ (fractional abundance × nuclide mass)</div>
+    <table class="data">
+      <tr><th>Isotope</th><th>Atomic mass (u)</th><th>Abundance (%)</th><th>Fraction</th><th>Fraction × mass (u)</th></tr>
+      <tr><td>³⁵Cl</td><td>34.968853</td><td>75.8</td><td>0.758</td><td>26.5064</td></tr>
+      <tr><td>³⁷Cl</td><td>36.965903</td><td>24.2</td><td>0.242</td><td>8.9457</td></tr>
+      <tr><td colspan="4" style="text-align:right"><b>Sum</b></td><td><b>35.452 u</b></td></tr>
+    </table>
+    <p>So A<sub>r</sub>(Cl) = 35.452 (IUPAC lists 35.45), and the molar mass is 35.45 g/mol.</p>
+    <p><b>Check your answer:</b> the average must lie between the lightest and heaviest isotope, and it should sit closer to the most abundant one. Chlorine's 35.45 is much nearer 35 than 37, because ³⁵Cl is three times as common.</p>
+    <p><b>Single-isotope elements:</b> Be, F, Na, Al, P, Sc, Mn, Co, As, Y, Nb, Rh and I have only one natural isotope. For these, the atomic weight is just that isotope's mass (F: 18.998).</p>
+  </div>
+
+  <div class="card">
+    <h2>7. From u to g/mol</h2>
+    <p>The mole is chosen so that the numbers match:</p>
+    <div class="eq">N<sub>A</sub> × 1 u = (6.02214 × 10<sup>23</sup> mol<sup>−1</sup>) × (1.66054 × 10<sup>−24</sup> g) = 1.0000 g/mol</div>
+    <p>So an average Cl atom of 35.45 u means one mole of Cl atoms has a mass of 35.45 g. The number is the same; only the scale changes, from one atom to one mole of atoms. This is the molar mass you use in the Mole Concept Workbench.</p>
+    <p class="muted">Since the 2019 SI redefinition, N<sub>A</sub> × 1 u differs from 1 g/mol by about 4 parts in 10<sup>10</sup>, far too small to matter in chemistry.</p>
+  </div>
+
+  <div class="card">
+    <h2>8. A note on IUPAC atomic weights</h2>
+    <p>The isotope mix of some elements varies a little depending on where the sample came from. For these, IUPAC gives the atomic weight as a range, plus a single "conventional" value for everyday use. Examples: H [1.00784, 1.00811] → 1.008; C [12.0096, 12.0116] → 12.011; Cl [35.446, 35.457] → 35.45.</p>
+    <p>Lithium is a striking case. The representative isotope data used in this tool give 6.968, but IUPAC lists 6.94, because a great deal of lithium in commerce has had ⁶Li removed or added. When your calculated value differs slightly from the periodic table for one of these elements, that is the reason.</p>
+  </div>
+
+  <div class="card">
+    <h2>9. Common mistakes</h2>
+    <ul>
+      <li>Using percent instead of fraction: 75.8 × 34.97 gives an answer 100 times too big. Divide each percent by 100 first.</li>
+      <li>Using mass numbers (35, 37) instead of nuclide masses (34.968853, 36.965903).</li>
+      <li>Taking a plain average, (34.97 + 36.97)/2 = 35.97, instead of a weighted average.</li>
+      <li>Mixing up A and Z in the symbol: A is the top number and the larger one.</li>
+      <li>Getting the electrons wrong for ions: a 2+ ion has 2 <i>fewer</i> electrons than protons.</li>
+      <li>Giving the atomic weight a unit, or thinking a single atom can have the periodic-table mass.</li>
+      <li>Confusing the mass of one atom in grams (about 10<sup>−23</sup> g) with the molar mass in g/mol.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>10. How this tool works</h2>
+    <ul>
+      <li><b>Teaching:</b> pick a problem type and an element (or Random). Work each step and press <b>Check</b>. Hints explain mistakes; after 2 wrong tries a <b>Show me</b> button appears.</li>
+      <li><b>Test:</b> a set of mixed problems with no tips. Mistakes are explained after you check, and the answer is shown after 3 wrong tries. Your score counts entries right on the first try.</li>
+      <li>The <b>Periodic Table</b> button opens a table at the bottom of the screen. Click an element to see its Z, atomic weight, and (in Teaching) its isotopes.</li>
+      <li>Numbers can be typed as <code>1.66e-24</code> or <code>1.66×10^-24</code>. Significant figures are not graded.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= TEACHING ================= -->
+<section class="tabpage show" id="page-teaching">
+  <div class="card">
+    <div class="row typebar" id="typeBar">
+      <button data-type="1" class="active">1 · Read the symbol</button>
+      <button data-type="2">2 · Which number is it?</button>
+      <button data-type="3">3 · Atomic mass in u</button>
+      <button data-type="4">4 · Average atomic mass</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Element: <select id="tElem"></select></label>
+      <button class="btn primary" id="tNew">New problem</button>
+      <span class="muted" id="tTypeNote"></span>
+    </div>
+  </div>
+  <div class="card" id="tProblem"></div>
+</section>
+
+<!-- ================= TEST ================= -->
+<section class="tabpage" id="page-test">
+  <div class="card" id="testStart">
+    <h2>Test</h2>
+    <p>You'll get <b id="testN">8</b> problems mixing the problem types your instructor chose. There are no tips. After each Check you'll see what went wrong, and the answer appears after 3 wrong tries.</p>
+    <p class="muted" id="testTypesNote"></p>
+    <button class="btn primary" id="testGo">Start test</button>
+  </div>
+  <div class="card hidden" id="testRun">
+    <div class="row"><span class="score" id="testProg"></span><span class="spacer"></span><span class="score" id="testScore"></span></div>
+    <div id="testProblem"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="testNext" disabled>Next problem</button></div>
+  </div>
+  <div class="card hidden" id="testDone"></div>
+</section>
+
+<!-- ================= INSTRUCTOR ================= -->
+<section class="tabpage" id="page-instructor">
+  <div class="card">
+    <h2>Test settings</h2>
+    <div class="row">
+      <label>Problems per test: <input type="number" id="iN" min="1" max="40" style="width:70px"></label>
+    </div>
+    <p style="margin:10px 0 4px">Problem types in the test:</p>
+    <div class="row" id="iTypes"></div>
+  </div>
+  <div class="card">
+    <h2>Element pool</h2>
+    <p class="muted">Click elements to include or leave out (applies to Random problems in Teaching and to Test). Tc is always left out: it has no natural isotopes.</p>
+    <div class="row" style="margin-bottom:8px"><button class="btn small" id="iAll">All</button><button class="btn small" id="iNone">None</button><button class="btn small" id="iMain">Main group only</button></div>
+    <div style="overflow-x:auto"><div class="ptgrid" id="iGrid"></div></div>
+  </div>
+  <div class="card">
+    <h2>Custom average-atomic-mass problems</h2>
+    <p class="muted">Add your own isotope sets (real or made-up elements) for problem type 4. One line per isotope: <code>name, symbol, A, atomic mass (u), abundance (%)</code>. Lines with the same name form one problem.</p>
+    <textarea id="iCsv" placeholder="Element X, X, 50, 49.9472, 4.35&#10;Element X, X, 52, 51.9405, 83.79&#10;Element X, X, 53, 52.9406, 9.50&#10;Element X, X, 54, 53.9389, 2.36"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn" id="iAdd">Add problems</button><label class="row"><input type="checkbox" id="iUseCustom"> Include custom problems in Test</label></div>
+    <div class="msgs" id="iMsg"></div>
+    <div id="iList"></div>
+  </div>
+  <div class="card">
+    <h2>Save and share settings</h2>
+    <p class="muted">Settings are saved in this browser only. To put them on the live site for students, export the JSON, save it as <code>settings.json</code> in the GitHub repository, and commit it.</p>
+    <div class="row"><button class="btn" id="iExport">Export JSON</button><button class="btn" id="iCopy">Copy</button><button class="btn" id="iImport">Import JSON from box</button><button class="btn" id="iReset">Reset to defaults</button></div>
+    <textarea id="iJson" style="margin-top:8px"></textarea>
+  </div>
+</section>
+</main>
+
+<div id="ptPanel">
+  <div class="row"><b>Periodic table (periods 1–5)</b><span class="legend"><span style="background:var(--metal)">metal</span><span style="background:var(--metalloid)">metalloid</span><span style="background:var(--nonmetal)">nonmetal</span><span style="background:var(--noble)">noble gas</span></span><span class="spacer"></span><button class="btn small" id="ptClose">Close</button></div>
+  <div style="overflow-x:auto;margin-top:6px"><div class="ptgrid" id="ptGrid"></div></div>
+  <div id="ptInfo" class="muted">Click an element.</div>
+</div>
+
+<script>
+const ELEMENTS=[[1,"H","Hydrogen",1.008,[[1,1.007825,99.9855],[2,2.014102,0.0145]]],[2,"He","Helium",4.002602,[[3,3.016029,0.0002],[4,4.002603,99.9998]]],[3,"Li","Lithium",6.94,[[6,6.015123,4.85],[7,7.016003,95.15]]],[4,"Be","Beryllium",9.0121831,[[9,9.012183,100.0]]],[5,"B","Boron",10.81,[[10,10.012937,19.65],[11,11.009305,80.35]]],[6,"C","Carbon",12.011,[[12,12.0,98.94],[13,13.003355,1.06]]],[7,"N","Nitrogen",14.007,[[14,14.003074,99.6205],[15,15.000109,0.3795]]],[8,"O","Oxygen",15.999,[[16,15.994915,99.757],[17,16.999132,0.03835],[18,17.99916,0.2045]]],[9,"F","Fluorine",18.998403163,[[19,18.998403,100.0]]],[10,"Ne","Neon",20.1797,[[20,19.99244,90.48],[21,20.993847,0.27],[22,21.991385,9.25]]],[11,"Na","Sodium",22.98976928,[[23,22.989769,100.0]]],[12,"Mg","Magnesium",24.305,[[24,23.985042,78.965],[25,24.985837,10.011],[26,25.982593,11.025]]],[13,"Al","Aluminum",26.9815385,[[27,26.981538,100.0]]],[14,"Si","Silicon",28.085,[[28,27.976927,92.2545],[29,28.976495,4.672],[30,29.97377,3.0735]]],[15,"P","Phosphorus",30.973761998,[[31,30.973762,100.0]]],[16,"S","Sulfur",32.06,[[32,31.972071,94.85],[33,32.971459,0.763],[34,33.967867,4.365],[36,35.967081,0.0158]]],[17,"Cl","Chlorine",35.45,[[35,34.968853,75.8],[37,36.965903,24.2]]],[18,"Ar","Argon",39.948,[[36,35.967545,0.3336],[38,37.962732,0.0629],[40,39.962383,99.6035]]],[19,"K","Potassium",39.0983,[[39,38.963706,93.2581],[40,39.963998,0.0117],[41,40.961825,6.7302]]],[20,"Ca","Calcium",40.078,[[40,39.962591,96.941],[42,41.958618,0.647],[43,42.958766,0.135],[44,43.955481,2.086],[46,45.953688,0.004],[48,47.952523,0.187]]],[21,"Sc","Scandium",44.955908,[[45,44.955907,100.0]]],[22,"Ti","Titanium",47.867,[[46,45.952626,8.25],[47,46.951757,7.44],[48,47.947941,73.72],[49,48.947864,5.41],[50,49.944786,5.18]]],[23,"V","Vanadium",50.9415,[[50,49.947157,0.25],[51,50.943958,99.75]]],[24,"Cr","Chromium",51.9961,[[50,49.946042,4.345],[52,51.940505,83.789],[53,52.940646,9.501],[54,53.938877,2.365]]],[25,"Mn","Manganese",54.938044,[[55,54.938043,100.0]]],[26,"Fe","Iron",55.845,[[54,53.939608,5.845],[56,55.934936,91.754],[57,56.935392,2.119],[58,57.933274,0.282]]],[27,"Co","Cobalt",58.933194,[[59,58.933194,100.0]]],[28,"Ni","Nickel",58.6934,[[58,57.935342,68.0769],[60,59.930785,26.2231],[61,60.931055,1.1399],[62,61.928345,3.6345],[64,63.927966,0.9256]]],[29,"Cu","Copper",63.546,[[63,62.929597,69.15],[65,64.927789,30.85]]],[30,"Zn","Zinc",65.38,[[64,63.929142,49.17],[66,65.926034,27.73],[67,66.927127,4.04],[68,67.924844,18.45],[70,69.925319,0.61]]],[31,"Ga","Gallium",69.723,[[69,68.925574,60.108],[71,70.924703,39.892]]],[32,"Ge","Germanium",72.63,[[70,69.924249,20.52],[72,71.922076,27.45],[73,72.923459,7.76],[74,73.921178,36.52],[76,75.921403,7.75]]],[33,"As","Arsenic",74.921595,[[75,74.921595,100.0]]],[34,"Se","Selenium",78.971,[[74,73.922476,0.86],[76,75.919214,9.23],[77,76.919914,7.6],[78,77.917309,23.69],[80,79.916522,49.8],[82,81.9167,8.82]]],[35,"Br","Bromine",79.904,[[79,78.918338,50.65],[81,80.916288,49.35]]],[36,"Kr","Krypton",83.798,[[78,77.920366,0.355],[80,79.916378,2.286],[82,81.913481,11.593],[83,82.914127,11.5],[84,83.911498,56.987],[86,85.910611,17.279]]],[37,"Rb","Rubidium",85.4678,[[85,84.91179,72.17],[87,86.909181,27.83]]],[38,"Sr","Strontium",87.62,[[84,83.913419,0.56],[86,85.909261,9.86],[87,86.908877,7.0],[88,87.905612,82.58]]],[39,"Y","Yttrium",88.90584,[[89,88.905838,100.0]]],[40,"Zr","Zirconium",91.224,[[90,89.904699,51.45],[91,90.90564,11.22],[92,91.905035,17.15],[94,93.906313,17.38],[96,95.908278,2.8]]],[41,"Nb","Niobium",92.90637,[[93,92.906373,100.0]]],[42,"Mo","Molybdenum",95.95,[[92,91.906807,14.649],[94,93.905084,9.187],[95,94.905837,15.873],[96,95.904675,16.673],[97,96.906017,9.582],[98,97.905404,24.292],[100,99.907468,9.744]]],[43,"Tc","Technetium",97.90721,[]],[44,"Ru","Ruthenium",101.07,[[96,95.907589,5.54],[98,97.905287,1.87],[99,98.90593,12.76],[100,99.90421,12.6],[101,100.905573,17.06],[102,101.90434,31.55],[104,103.905425,18.62]]],[45,"Rh","Rhodium",102.9055,[[103,102.905494,100.0]]],[46,"Pd","Palladium",106.42,[[102,101.905632,1.02],[104,103.90403,11.14],[105,104.905079,22.33],[106,105.90348,27.33],[108,107.903892,26.46],[110,109.905173,11.72]]],[47,"Ag","Silver",107.8682,[[107,106.905092,51.839],[109,108.904756,48.161]]],[48,"Cd","Cadmium",112.414,[[106,105.90646,1.245],[108,107.904184,0.888],[110,109.903007,12.47],[111,110.904184,12.795],[112,111.902764,24.109],[113,112.904408,12.227],[114,113.903365,28.754],[116,115.904763,7.512]]],[49,"In","Indium",114.818,[[113,112.90406,4.281],[115,114.903879,95.719]]],[50,"Sn","Tin",118.71,[[112,111.904825,0.97],[114,113.90278,0.66],[115,114.903345,0.34],[116,115.901743,14.54],[117,116.902954,7.68],[118,117.901607,24.22],[119,118.903311,8.59],[120,119.902203,32.58],[122,121.903445,4.63],[124,123.90528,5.79]]],[51,"Sb","Antimony",121.76,[[121,120.903811,57.21],[123,122.904215,42.79]]],[52,"Te","Tellurium",127.6,[[120,119.904066,0.09],[122,121.903045,2.55],[123,122.904271,0.89],[124,123.902818,4.74],[125,124.904431,7.07],[126,125.903312,18.84],[128,127.904461,31.74],[130,129.906223,34.08]]],[53,"I","Iodine",126.90447,[[127,126.904473,100.0]]],[54,"Xe","Xenon",131.293,[[124,123.905885,0.095],[126,125.904297,0.089],[128,127.903531,1.91],[129,128.904781,26.401],[130,129.903509,4.071],[131,130.905084,21.232],[132,131.904155,26.909],[134,133.905393,10.436],[136,135.907214,8.857]]]];
+
+// ---------- data helpers ----------
+const EL = {}; const BYSYM = {};
+ELEMENTS.forEach(r=>{const o={Z:r[0],sym:r[1],name:r[2],Ar:r[3],isos:r[4].map(i=>({A:i[0],m:i[1],pct:i[2]}))}; EL[o.Z]=o; BYSYM[o.sym]=o;});
+const U_G = 1.66053907e-24, NA = 6.02214076e23;
+const METALLOIDS=['B','Si','Ge','As','Sb','Te'], NONMETALS=['H','C','N','O','P','S','Se','F','Cl','Br','I'], NOBLE=['He','Ne','Ar','Kr','Xe'];
+const INTERVALS={H:'[1.00784, 1.00811]',Li:'[6.938, 6.997]',B:'[10.806, 10.821]',C:'[12.0096, 12.0116]',N:'[14.00643, 14.00728]',O:'[15.99903, 15.99977]',Mg:'[24.304, 24.307]',Si:'[28.084, 28.086]',S:'[32.059, 32.076]',Cl:'[35.446, 35.457]',Ar:'[39.792, 39.963]',Br:'[79.901, 79.907]'};
+const IONS={H:[1,-1],Li:[1],Be:[2],N:[-3],O:[-2],F:[-1],Na:[1],Mg:[2],Al:[3],P:[-3],S:[-2],Cl:[-1],K:[1],Ca:[2],Sc:[3],Ti:[4],V:[3],Cr:[3,2],Mn:[2],Fe:[2,3],Co:[2,3],Ni:[2],Cu:[1,2],Zn:[2],Ga:[3],Se:[-2],Br:[-1],Rb:[1],Sr:[2],Y:[3],Zr:[4],Ag:[1],Cd:[2],In:[3],Sn:[2,4],Te:[-2],I:[-1]};
+function cat(sym){return NOBLE.includes(sym)?'noble':METALLOIDS.includes(sym)?'metalloid':NONMETALS.includes(sym)?'nonmetal':'metal';}
+function pos(Z){ // [row, col]
+  if(Z===1)return[1,1]; if(Z===2)return[1,18];
+  if(Z<=10)return[2,Z<=4?Z-2:Z+8]; if(Z<=18)return[3,Z<=12?Z-10:Z];
+  if(Z<=36)return[4,Z-18]; return[5,Z-36];}
+const rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=s=>String(s).split('').map(c=>SUP[c]||c).join('');
+const isoName=(A,sym)=>sup(A)+sym;
+function chgText(q){if(!q)return'';const s=q>0?'+':'−';return(Math.abs(q)===1?'':Math.abs(q))+s;}
+function nucHTML(A,Z,sym,q,cls){return `<span class="nuc ${cls||''}"><span class="ss"><span class="sup">${A}</span><span class="sub">${Z}</span></span><span class="el">${sym}</span><span class="chg">${chgText(q)}</span></span>`;}
+function fmt(x,d){return Number(x).toFixed(d);}
+function sci(x,s){ if(x===0)return'0'; const e=Math.floor(Math.log10(Math.abs(x))); const m=x/Math.pow(10,e); return `${m.toFixed(s-1)} × 10<sup>${e}</sup>`;}
+function sciPlain(x,s){const e=Math.floor(Math.log10(Math.abs(x)));const m=x/Math.pow(10,e);return `${m.toFixed(s-1)}e${e}`;}
+function parseNum(s){
+  if(s==null)return NaN; s=String(s).trim().replace(/−/g,'-').replace(/,/g,'').replace(/\s+/g,'');
+  if(s==='')return NaN;
+  let m=s.match(/^([-+]?\d*\.?\d+)(?:[x×*]10\^?\(?([-+]?\d+)\)?)$/i); if(m)return parseFloat(m[1])*Math.pow(10,parseInt(m[2]));
+  if(/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))return parseFloat(s);
+  return NaN;}
+function parseCharge(s){s=String(s||'').trim().replace(/−/g,'-').replace(/\s/g,''); if(s===''||s==='0')return 0;
+  let m=s.match(/^(\d*)([+-])$/)||s.match(/^([+-])(\d*)$/); if(!m)return NaN;
+  if(/^[+-]$/.test(m[1])){return (m[1]==='+'?1:-1)*(m[2]?parseInt(m[2]):1);} return (m[2]==='+'?1:-1)*(m[1]?parseInt(m[1]):1);}
+const near=(a,b,rel,abs)=>Math.abs(a-b)<=Math.max(Math.abs(b)*rel,abs||0);
+
+// ---------- settings ----------
+const DEFAULTS={n:8,types:[1,2,3,4],pool:Object.keys(EL).map(Number).filter(z=>z!==43),custom:[],useCustom:false};
+let S=loadSettings();
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem('awb-settings')||'null'); if(s)return Object.assign({},DEFAULTS,s);}catch(e){} return JSON.parse(JSON.stringify(DEFAULTS));}
+function saveSettings(){try{localStorage.setItem('awb-settings',JSON.stringify(S));}catch(e){}}
+async function loadRepoSettings(){ // settings.json committed to the repo (optional)
+  try{ if(localStorage.getItem('awb-settings'))return; const r=await fetch('settings.json',{cache:'no-store'}); if(r.ok){const j=await r.json(); S=Object.assign({},DEFAULTS,j); refreshAll();}}catch(e){} }
+const pool=()=>S.pool.filter(z=>EL[z]&&EL[z].isos.length);
+
+// ---------- problem engine ----------
+// A problem = {html, steps:[{fields:[{id,check(v)->{ok,msg},show}], after?()}], done?()}
+// mode: 'teach' | 'test'
+function runProblem(container, prob, mode, onScore, onDone){
+  container.innerHTML=prob.html;
+  const steps=prob.steps;
+  steps.forEach((st,i)=>{
+    const el=container.querySelector('#'+st.id);
+    st.el=el; st.tries=0; st.complete=false;
+    if(i>0)el.classList.add('locked');
+    const bar=document.createElement('div'); bar.className='row'; bar.style.marginTop='6px';
+    bar.innerHTML=`<button class="btn primary small chk">Check</button><button class="btn small show hidden">Show me</button>`;
+    el.appendChild(bar); const msgs=document.createElement('div'); msgs.className='msgs'; el.appendChild(msgs);
+    st.fields.forEach(f=>{f.tries=0;f.ok=false;f.input=container.querySelector('#'+f.id);
+      f.input.addEventListener('keydown',e=>{if(e.key==='Enter')doCheck();});});
+    const btnC=bar.querySelector('.chk'), btnS=bar.querySelector('.show');
+    function finish(){st.complete=true; el.classList.add('done'); btnC.disabled=true; btnS.classList.add('hidden');
+      st.fields.forEach(f=>f.input.disabled=true);
+      if(st.after){const h=st.after(); if(h){const d=document.createElement('div'); d.innerHTML=h; msgs.appendChild(d);}}
+      const nx=steps[i+1]; if(nx){nx.el.classList.remove('locked'); const fi=nx.fields[0]; if(fi&&fi.input)setTimeout(()=>fi.input.focus(),30);} else { if(prob.done){const d=document.createElement('div');d.innerHTML=prob.done();container.appendChild(d);} onDone&&onDone(); }}
+    function doCheck(){
+      if(st.complete)return; msgs.innerHTML=''; let all=true, anyEntered=false;
+      st.fields.forEach(f=>{ if(f.ok)return; const v=f.input.value;
+        f.input.classList.remove('f-ok','f-bad','f-empty');
+        if(String(v).trim()===''){f.input.classList.add('f-empty'); all=false; addMsg('warn',(f.label?f.label+': ':'')+'enter a value.'); return;}
+        anyEntered=true; const r=f.check(v); f.tries++;
+        if(r.ok){f.ok=true; f.input.classList.add('f-ok'); f.input.disabled=true; if(f.tries===1)onScore&&onScore(true); if(r.msg)addMsg('ok',r.msg);}
+        else{ all=false; f.input.classList.add('f-bad'); if(f.tries===1)onScore&&onScore(false);
+          const hint=r.msg||'Not right yet.'; addMsg('bad',(f.label?f.label+': ':'')+hint);
+          if(mode==='test'&&f.tries>=3){reveal(f);} }
+      });
+      if(!anyEntered&&!all)return;
+      st.tries++;
+      if(st.fields.every(f=>f.ok)){finish();}
+      else if(mode==='teach'&&st.fields.some(f=>!f.ok&&f.tries>=2)){btnS.classList.remove('hidden');}
+    }
+    function reveal(f){f.input.value=f.show; f.ok=true; f.input.disabled=true; f.input.classList.remove('f-bad'); f.input.classList.add('f-shown'); const shown=f.input.tagName==='SELECT'?f.input.options[f.input.selectedIndex].text:f.show; addMsg('info',(f.label?f.label+': ':'')+'the answer is '+shown+'.');}
+    function addMsg(k,t){const d=document.createElement('div'); d.className='msg '+k; d.innerHTML=t; msgs.appendChild(d);}
+    btnC.onclick=doCheck;
+    btnS.onclick=()=>{msgs.innerHTML=''; st.fields.forEach(f=>{if(!f.ok)reveal(f);}); finish();};
+  });
+}
+const numIn=(id,cls,ph)=>`<input type="text" inputmode="decimal" class="ans ${cls||''}" id="${id}" placeholder="${ph||''}" autocomplete="off">`;
+const txtIn=(id,cls,ph)=>`<input type="text" class="ans ${cls||''}" id="${id}" placeholder="${ph||''}" autocomplete="off" spellcheck="false">`;
+const fld=(label,input)=>`<span class="fld"><label>${label}</label>${input}</span>`;
+let UID=0; const uid=p=>p+'_'+(++UID);
+
+// ---------- Type 1: read the symbol ----------
+function randNuclide(elZ){const e=EL[elZ]; const iso=pick(e.isos); let q=0; if(IONS[e.sym]&&Math.random()<0.5)q=pick(IONS[e.sym]); return {e,A:iso.A,q};}
+function genType1(elZ){
+  const z=elZ||pick(pool()); const {e,A,q}=randNuclide(z); const Z=e.Z, n=A-Z, ne=Z-q;
+  const r=Math.random(); const kind = r<0.55?'read':r<0.8?'build':'mismatch';
+  if(kind==='read') return type1Read(e,A,q);
+  if(kind==='build') return type1Build(e,A,q);
+  return type1Mismatch(e,A,q);
+}
+function nameCheck(e){return v=>{const s=v.trim().toLowerCase(); if(s===e.name.toLowerCase()||(e.name==='Aluminum'&&s==='aluminium')||(e.name==='Cesium'&&s==='caesium'))return{ok:true};
+  if(v.trim()===e.sym)return{ok:false,msg:'That is the symbol. Type the element\'s name, for example "'+EL[17].name.toLowerCase()+'".'};
+  const other=Object.values(EL).find(x=>x.name.toLowerCase()===s); if(other)return{ok:false,msg:`${other.name} has symbol ${other.sym}. Look at the symbol in the problem.`};
+  return{ok:false,msg:'Check the spelling, or use the Periodic Table button.'};};}
+function checkZ(Z,A){return v=>{const x=parseNum(v); if(x===Z)return{ok:true}; if(x===A)return{ok:false,msg:'That is the mass number A (top). Z is the bottom number, the proton count.'};
+  if(x===A-Z)return{ok:false,msg:'That is the neutron count. Z counts protons only.'}; return{ok:false,msg:'Z is the lower-left number. It also matches the element\'s position in the periodic table.'};};}
+function checkA(Z,A){return v=>{const x=parseNum(v); if(x===A)return{ok:true}; if(x===Z)return{ok:false,msg:'That is Z. A is the upper-left number: protons + neutrons.'};
+  return{ok:false,msg:'A is the upper-left number in the symbol.'};};}
+function checkP(Z,A,q){return v=>{const x=parseNum(v); if(x===Z)return{ok:true}; if(x===A)return{ok:false,msg:'A counts protons and neutrons together. Protons = Z.'};
+  if(x===Z-q&&q)return{ok:false,msg:'The charge changes electrons, not protons. Protons = Z.'}; return{ok:false,msg:'Protons = Z, the atomic number.'};};}
+function checkN(Z,A){return v=>{const x=parseNum(v); if(x===A-Z)return{ok:true}; if(x===A)return{ok:false,msg:'That is A, protons + neutrons. Subtract Z to get neutrons.'};
+  if(x===Z)return{ok:false,msg:'That is the proton count. Neutrons = A − Z.'}; if(x===A+Z)return{ok:false,msg:'Subtract, don\'t add: neutrons = A − Z.'}; return{ok:false,msg:'Neutrons = A − Z.'};};}
+function checkE(Z,q){return v=>{const x=parseNum(v); if(x===Z-q)return{ok:true};
+  if(q&&x===Z)return{ok:false,msg:`This is an ion with charge ${chgText(q)}. The charge changes the electron count.`};
+  if(q&&x===Z+q)return{ok:false,msg:q>0?'A positive ion has LOST electrons, so it has fewer electrons than protons.':'A negative ion has GAINED electrons, so it has more electrons than protons.'};
+  return{ok:false,msg:'Electrons = Z − charge. A neutral atom has as many electrons as protons.'};};}
+function type1Read(e,A,q){
+  const Z=e.Z, ids={s1:uid('s'),s2:uid('s'),nm:uid('f'),z:uid('f'),a:uid('f'),p:uid('f'),n:uid('f'),el:uid('f')};
+  const html=`<h2>Read the nuclide symbol</h2><div style="margin:8px 0 4px">${nucHTML(A,Z,e.sym,q,'big')}</div>
+   <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · What do the numbers and symbol say?</div>
+   ${fld('Element name',txtIn(ids.nm,'wide'))}${fld('Atomic number, Z',numIn(ids.z,'narrow'))}${fld('Mass number, A',numIn(ids.a,'narrow'))}</div>
+   <div class="step" id="${ids.s2}"><div class="stitle">Step 2 · Count the particles</div>
+   ${fld('Protons',numIn(ids.p,'narrow'))}${fld('Neutrons',numIn(ids.n,'narrow'))}${fld('Electrons',numIn(ids.el,'narrow'))}</div>`;
+  return {html,steps:[
+    {id:ids.s1,fields:[{id:ids.nm,label:'Name',check:nameCheck(e),show:e.name.toLowerCase()},{id:ids.z,label:'Z',check:checkZ(Z,A),show:String(Z)},{id:ids.a,label:'A',check:checkA(Z,A),show:String(A)}]},
+    {id:ids.s2,fields:[{id:ids.p,label:'Protons',check:checkP(Z,A,q),show:String(Z)},{id:ids.n,label:'Neutrons',check:checkN(Z,A),show:String(A-Z)},{id:ids.el,label:'Electrons',check:checkE(Z,q),show:String(Z-q)}],
+     after:()=>`<div class="msg info">${isoName(A,e.sym)}${q?' ion '+chgText(q):''}: ${Z} p, ${A-Z} n, ${Z-q} e. ${q?(q>0?`It lost ${q} electron${q>1?'s':''}.`:`It gained ${-q} electron${q<-1?'s':''}.`):'Neutral, so electrons = protons.'}</div>`}
+  ]};
+}
+function type1Build(e,A,q){
+  const Z=e.Z, ids={s1:uid('s'),a:uid('f'),z:uid('f'),x:uid('f'),q:uid('f')};
+  const html=`<h2>Write the nuclide symbol</h2><p>An atom or ion has <b>${Z} protons</b>, <b>${A-Z} neutrons</b>, and <b>${Z-q} electrons</b>. Write its symbol.</p>
+   <div class="step" id="${ids.s1}"><div class="stitle">Fill in each position of the symbol</div>
+   <div class="builder"><div class="bA">${txtIn(ids.a,'','A')}</div><div class="bZ">${txtIn(ids.z,'','Z')}</div><div class="bX">${txtIn(ids.x,'','X')}</div><div class="bQ">${txtIn(ids.q,'','charge')}</div></div>
+   <p class="muted" style="font-size:.88rem">Charge: type <code>2+</code>, <code>-</code>, <code>3-</code>, or leave it blank (or 0) for a neutral atom.</p></div>`;
+  const chkX=v=>{const s=v.trim(); if(s===e.sym)return{ok:true}; if(s.toLowerCase()===e.sym.toLowerCase())return{ok:false,msg:'Right element, but symbols use a capital first letter and lowercase second letter ('+e.sym+').'};
+    const o=BYSYM[s]; if(o&&o.Z===A-Z)return{ok:false,msg:`${s} has Z = ${A-Z}; that is the neutron count. The element is set by the proton count.`};
+    if(o&&o.Z===Z-q)return{ok:false,msg:`${s} has Z = ${Z-q}; that is the electron count. The element is set by the proton count.`};
+    return{ok:false,msg:'The element is the one whose atomic number equals the number of protons.'};};
+  const chkQ=v=>{const x=parseCharge(v); if(isNaN(x))return{ok:false,msg:'Type the charge like 2+, 3-, + or -. Leave it blank for a neutral atom.'};
+    if(x===q)return{ok:true}; if(x===-q&&q)return{ok:false,msg:q<0?'More electrons than protons means a NEGATIVE charge.':'Fewer electrons than protons means a POSITIVE charge.'};
+    return{ok:false,msg:'Charge = protons − electrons.'};};
+  const chkA=v=>{const x=parseNum(v); if(x===A)return{ok:true}; if(x===Z)return{ok:false,msg:'That is the proton count only. A = protons + neutrons.'};
+    if(x===Z+(Z-q)||x===A-Z+(Z-q))return{ok:false,msg:'Electrons are not counted in A. A = protons + neutrons.'}; if(x===A-Z)return{ok:false,msg:'That is the neutron count. A = protons + neutrons.'}; return{ok:false,msg:'A = protons + neutrons.'};};
+  const chkZ=v=>{const x=parseNum(v); if(x===Z)return{ok:true}; if(x===Z-q)return{ok:false,msg:'That is the electron count. Z = number of protons.'}; if(x===A)return{ok:false,msg:'That is A. Z = number of protons.'}; return{ok:false,msg:'Z = number of protons.'};};
+  return {html,steps:[{id:ids.s1,fields:[{id:ids.a,label:'A',check:chkA,show:String(A)},{id:ids.z,label:'Z',check:chkZ,show:String(Z)},{id:ids.x,label:'Symbol',check:chkX,show:e.sym},{id:ids.q,label:'Charge',check:chkQ,show:q?chgText(q).replace('−','-'):'0'}],
+    after:()=>`<div class="msg info">The symbol is ${nucHTML(A,Z,e.sym,q,'mid')}</div>`}]};
+}
+function type1Mismatch(e,A,q){
+  const Z=e.Z, bad=Math.random()<0.6; let shownZ=Z;
+  if(bad){ const opts=[Z-2,Z-1,Z+1,Z+2].filter(z=>z>=1&&z<A); shownZ=pick(opts.length?opts:[Z+1]); }
+  const ids={s1:uid('s'),s2:uid('s'),c:uid('f'),z:uid('f'),n:uid('f')};
+  const html=`<h2>Is this symbol consistent?</h2><div style="margin:8px 0 4px">${nucHTML(A,shownZ,e.sym,q,'big')}</div>
+   <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · Do Z and the element symbol agree?</div>
+   ${fld('Your call',`<select class="ans wide" id="${ids.c}"><option value="">choose…</option><option value="yes">Consistent</option><option value="no">Not consistent</option></select>`)}</div>
+   <div class="step" id="${ids.s2}"><div class="stitle">Step 2 · ${bad?'Correct it':'Confirm and count'}</div>
+   ${fld(`Correct Z for ${e.sym}`,numIn(ids.z,'narrow'))}${fld(`Neutrons in ${isoName(A,e.sym)}`,numIn(ids.n,'narrow'))}</div>`;
+  const chkC=v=>{const ok=(v==='no')===bad; if(ok)return{ok:true,msg:bad?`Right: ${e.sym} always has Z = ${Z}, but the symbol shows ${shownZ}.`:`Right: ${e.sym} has Z = ${Z}.`};
+    return{ok:false,msg:bad?`Look up ${e.sym} in the periodic table. Does its atomic number equal ${shownZ}?`:`${e.sym} does have Z = ${Z}. The element symbol and Z agree.`};};
+  return {html,steps:[{id:ids.s1,fields:[{id:ids.c,label:'Consistent?',check:chkC,show:bad?'no':'yes'}]},
+    {id:ids.s2,fields:[{id:ids.z,label:'Z',check:v=>parseNum(v)===Z?{ok:true}:{ok:false,msg:parseNum(v)===shownZ&&bad?'That is the wrong Z shown in the symbol. Use the periodic table.':`Z for ${e.sym} is its atomic number in the periodic table.`},show:String(Z)},
+      {id:ids.n,label:'Neutrons',check:v=>{const x=parseNum(v); if(x===A-Z)return{ok:true}; if(bad&&x===A-shownZ)return{ok:false,msg:'You used the wrong Z from the symbol. Use the correct Z.'}; return checkN(Z,A)(v);},show:String(A-Z)}],
+     after:()=>`<div class="msg info">Correct symbol: ${nucHTML(A,Z,e.sym,q,'mid')}</div>`}]};
+}
+
+// ---------- Type 2: which number is it? ----------
+const QUANT={massnum:'Mass number, A',nuclide:'Atomic mass of a nuclide',Ar:'Standard atomic weight, Ar',molar:'Molar mass, M',grams:'Mass of one atom in grams'};
+const QUNIT={massnum:'none',nuclide:'u',Ar:'none',molar:'g/mol',grams:'g'};
+function genType2(elZ){
+  const e=EL[elZ||pick(pool())]; const iso=pick(e.isos); const lab=isoName(iso.A,e.sym); const kind=pick(['massnum','nuclide','Ar','molar','grams','nuclide','Ar']);
+  const nm=e.name.toLowerCase(); let val, desc;
+  if(kind==='massnum'){val=String(iso.A); desc=pick([`The number of protons plus neutrons in one ${lab} atom.`,`The upper-left number in the symbol ${nucHTML(iso.A,e.Z,e.sym,0,'inl')}.`]);}
+  if(kind==='nuclide'){val=fmt(iso.m,6); desc=pick([`The mass of one ${lab} atom, measured with a mass spectrometer on the ¹²C scale.`,`The value listed for ${lab} in a table of isotope masses.`]);}
+  if(kind==='Ar'){val=String(e.Ar); desc=pick([`The number printed under ${e.sym} on the periodic table.`,`The weighted average of the isotope masses of natural ${nm}, divided by 1 u.`]);}
+  if(kind==='molar'){val=String(e.Ar); desc=`The mass of one mole of ${nm} atoms with the natural mix of isotopes.`;}
+  if(kind==='grams'){val=sci(iso.m*U_G,4); desc=`The mass of a single ${lab} atom, expressed in grams.`;}
+  const ids={s1:uid('s'),s2:uid('s'),q:uid('f'),u:uid('f'),y:uid('f')};
+  const opts=Object.entries(QUANT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  const mono=e.isos.length===1;
+  const askSingle = (kind==='Ar'||kind==='molar');
+  let html=`<h2>Which number is it?</h2><div class="card" style="background:#fbfcfe"><div style="font-size:1.6rem;font-weight:650">${val}</div><div>${desc}</div></div>
+   <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · Name the quantity and its unit</div>
+   ${fld('Quantity',`<select class="ans" style="width:260px" id="${ids.q}"><option value="">choose…</option>${opts}</select>`)}
+   ${fld('Unit',`<select class="ans" id="${ids.u}"><option value="">choose…</option><option value="none">no unit</option><option value="u">u</option><option value="g">g</option><option value="g/mol">g/mol</option></select>`)}</div>`;
+  if(askSingle) html+=`<div class="step" id="${ids.s2}"><div class="stitle">Step 2 · Think about it</div>${fld(`Could a single ${nm} atom have a mass of ${e.Ar} u?`,`<select class="ans wide" id="${ids.y}"><option value="">choose…</option><option value="yes">Yes</option><option value="no">No</option></select>`)}</div>`;
+  const chkQ=v=>{ if(v===kind)return{ok:true};
+    const M={
+      'Ar>nuclide':'It describes one specific isotope, not the element as a whole.','molar>nuclide':'It is the mass of ONE atom of one isotope, not a mole.',
+      'massnum>nuclide':'A mass number is always a whole number. This value has decimals: it is a measured mass.','grams>nuclide':'Look at the size: on the u scale an atom weighs about as many u as its mass number. In grams it would be around 10⁻²³.',
+      'nuclide>Ar':'It describes the element as found in nature, an average over its isotopes, not one nuclide.','molar>Ar':'The periodic-table number is the atomic weight. With g/mol attached it becomes the molar mass, but as printed it is a pure number.',
+      'massnum>Ar':'Mass numbers belong to single nuclides and are whole numbers.','Ar>molar':'It says "one mole". That makes it a molar mass.','nuclide>molar':'"One mole … natural mix" means the molar mass.',
+      'grams>molar':'It is per mole, not one atom.','nuclide>massnum':'It is a count of protons + neutrons, so it is the mass number, not a measured mass.','Ar>massnum':'A count of nucleons is the mass number.',
+      'molar>grams':'It is ONE atom, so it is tiny: the mass of one atom in grams.','nuclide>grams':'The value is in grams (about 10⁻²³), not u.'};
+    return{ok:false,msg:M[v+'>'+kind]||'Reread the description: one atom or a mole? one isotope or the natural mix? a count or a measured mass?'};};
+  const chkU=v=>{const want=QUNIT[kind]; if(v===want)return{ok:true};
+    if(kind==='Ar'&&(v==='u'||v==='g/mol'))return{ok:false,msg:'IUPAC: atomic weight is a ratio to 1 u, so it has no unit. (Its value equals the average atomic mass in u and the molar mass in g/mol.)'};
+    if(kind==='massnum')return{ok:false,msg:'A mass number is a count of nucleons, so it has no unit.'};
+    if(kind==='molar'&&v==='g')return{ok:false,msg:'Molar mass is grams per mole: g/mol.'};
+    if(kind==='nuclide'&&v==='g/mol')return{ok:false,msg:'One atom → u. g/mol is for a mole of atoms.'};
+    if(kind==='grams')return{ok:false,msg:'The description says "in grams".'};
+    return{ok:false,msg:'Match the unit to the quantity: count → none; one atom → u (or g); one mole → g/mol; atomic weight → none.'};};
+  const steps=[{id:ids.s1,fields:[{id:ids.q,label:'Quantity',check:chkQ,show:kind},{id:ids.u,label:'Unit',check:chkU,show:QUNIT[kind]}],
+    after:()=>askSingle?'':`<div class="msg info">${explain2(kind,e,iso)}</div>`}];
+  if(askSingle) steps.push({id:ids.s2,fields:[{id:ids.y,label:'Single atom',show:mono?'yes':'no',check:v=>{const want=mono?'yes':'no'; if(v===want)return{ok:true};
+    return{ok:false,msg:mono?`${e.name} has only one natural isotope, so every atom has that mass.`:`${e.name} has ${e.isos.length} natural isotopes. Each atom has one of their masses (${e.isos.map(i=>fmt(i.m,3)).join(', ')} u). ${e.Ar} is their average.`};}}],
+    after:()=>`<div class="msg info">${explain2(kind,e,iso)} ${mono?`${e.name} has a single isotope, so the average is just its mass.`:`No ${e.name.toLowerCase()} atom has mass ${e.Ar} u; it is the average of ${e.isos.map(i=>isoName(i.A,e.sym)).join(', ')}.`}</div>`});
+  return {html,steps};
+}
+function explain2(kind,e,iso){const lab=isoName(iso.A,e.sym);
+  return {massnum:`Mass number of ${lab}: ${iso.A} (no unit).`,nuclide:`Atomic mass of ${lab}: ${fmt(iso.m,6)} u.`,Ar:`Standard atomic weight: Ar(${e.sym}) = ${e.Ar}, no unit.`,
+    molar:`Molar mass: M(${e.sym}) = ${e.Ar} g/mol.`,grams:`One ${lab} atom: ${fmt(iso.m,6)} u × 1.66054 × 10⁻²⁴ g/u = ${sci(iso.m*U_G,4)} g.`}[kind];}
+
+// ---------- Type 3: atomic mass of a nuclide in u ----------
+function genType3(elZ){
+  const e=EL[elZ||pick(pool())]; const iso=pick(e.isos); const lab=isoName(iso.A,e.sym);
+  return Math.random()<0.5?type3Ratio(e,iso,lab):type3Grams(e,iso,lab);
+}
+function type3Ratio(e,iso,lab){
+  const ratio=+(iso.m/12).toFixed(6), ans=ratio*12, g=ans*U_G; const ids={s1:uid('s'),s2:uid('s'),m:uid('f'),g:uid('f')};
+  const html=`<h2>Atomic mass from a mass ratio</h2><p>A mass spectrometer shows that one ${lab} atom is <b>${ratio.toFixed(6)}</b> times as heavy as one ¹²C atom.</p>
+   <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · Atomic mass of ${lab} in u</div>${fld('m<sub>a</sub> (u)',numIn(ids.m,'wide'))}
+   <p class="muted" style="font-size:.88rem">Recall: one ¹²C atom is exactly 12 u.</p></div>
+   <div class="step" id="${ids.s2}"><div class="stitle">Step 2 · Mass of one ${lab} atom in grams</div>${fld('mass (g)',numIn(ids.g,'wide','e.g. 3.98e-23'))}
+   <p class="muted" style="font-size:.88rem">1 u = 1.66054 × 10⁻²⁴ g</p></div>`;
+  const chkM=v=>{const x=parseNum(v); if(near(x,ans,0,0.002))return{ok:true}; if(near(x,ratio,0.001))return{ok:false,msg:'That is the ratio itself. Multiply by the mass of ¹²C, 12 u.'};
+    if(near(x,ratio/12,0.001))return{ok:false,msg:'Multiply the ratio by 12 u; don\'t divide.'}; if(x===iso.A)return{ok:false,msg:'That is the mass number. The measured mass has decimals.'}; return{ok:false,msg:'atomic mass = ratio × 12 u.'};};
+  const chkG=v=>{const x=parseNum(v); if(near(x,g,0.005))return{ok:true}; if(near(x,ans/U_G,0.01))return{ok:false,msg:'Multiply by 1.66054 × 10⁻²⁴ g/u, don\'t divide.'}; if(near(x,ans/NA,0.01))return{ok:false,msg:'Dividing by Avogadro\'s number works only from g/mol. Here, use 1 u = 1.66054 × 10⁻²⁴ g.'};
+    const ex=Math.log10(Math.abs(x)/g); if(isFinite(ex)&&Math.abs(ex-Math.round(ex))<0.01&&Math.round(ex)!==0)return{ok:false,msg:'The digits are right but the power of ten is off.'}; return{ok:false,msg:'mass (g) = mass (u) × 1.66054 × 10⁻²⁴ g/u.'};};
+  return{html,steps:[{id:ids.s1,fields:[{id:ids.m,label:'Atomic mass',check:chkM,show:fmt(ans,6)}],after:()=>`<div class="msg info">${ratio.toFixed(6)} × 12 u = ${fmt(ans,4)} u. Compare: the mass number is ${iso.A}; the difference comes from the mass defect.</div>`},
+    {id:ids.s2,fields:[{id:ids.g,label:'Mass in grams',check:chkG,show:sciPlain(g,4)}],after:()=>`<div class="msg info">${fmt(ans,4)} u × 1.66054 × 10⁻²⁴ g/u = ${sci(g,4)} g. A single atom is very light!</div>`}]};
+}
+function type3Grams(e,iso,lab){
+  const g=+(iso.m*U_G).toPrecision(6), ans=g/U_G; const ids={s1:uid('s'),s2:uid('s'),m:uid('f'),a:uid('f'),x:uid('f'),n:uid('f')};
+  const html=`<h2>Atomic mass from grams</h2><p>One atom with <b>${e.Z} protons</b> has a mass of <b>${sci(g,6)} g</b>.</p>
+   <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · Its atomic mass in u</div>${fld('m<sub>a</sub> (u)',numIn(ids.m,'wide'))}<p class="muted" style="font-size:.88rem">1 u = 1.66054 × 10⁻²⁴ g</p></div>
+   <div class="step" id="${ids.s2}"><div class="stitle">Step 2 · Identify the nuclide</div>${fld('Element symbol',txtIn(ids.x,'narrow'))}${fld('Mass number A',numIn(ids.a,'narrow'))}${fld('Neutrons',numIn(ids.n,'narrow'))}
+   <p class="muted" style="font-size:.88rem">The mass number is the whole number closest to the atomic mass.</p></div>`;
+  const chkM=v=>{const x=parseNum(v); if(near(x,ans,0.0005))return{ok:true}; if(near(x,g*U_G,0.01))return{ok:false,msg:'Divide grams by 1.66054 × 10⁻²⁴ g/u (units: g ÷ g/u = u).'};
+    if(near(x,g*NA,0.0005))return{ok:true,msg:'Multiplying by Avogadro\'s number gives the same number (in g/mol for a mole of these atoms) because N_A × 1 u = 1 g/mol.'}; return{ok:false,msg:'mass (u) = mass (g) ÷ (1.66054 × 10⁻²⁴ g/u).'};};
+  return{html,steps:[{id:ids.s1,fields:[{id:ids.m,label:'Atomic mass',check:chkM,show:fmt(ans,4)}]},
+    {id:ids.s2,fields:[{id:ids.x,label:'Symbol',check:v=>v.trim()===e.sym?{ok:true}:{ok:false,msg:`The element with Z = ${e.Z}.`},show:e.sym},
+      {id:ids.a,label:'A',check:v=>{const x=parseNum(v); if(x===iso.A)return{ok:true}; if(x===e.Z)return{ok:false,msg:'That is Z. A ≈ the atomic mass rounded to a whole number.'}; return{ok:false,msg:'Round the atomic mass to the nearest whole number.'};},show:String(iso.A)},
+      {id:ids.n,label:'Neutrons',check:checkN(e.Z,iso.A),show:String(iso.A-e.Z)}],
+     after:()=>`<div class="msg info">It is ${nucHTML(iso.A,e.Z,e.sym,0,'mid')} with atomic mass ${fmt(ans,4)} u and ${iso.A-e.Z} neutrons.</div>`}]};
+}
+
+// ---------- Type 4: average atomic mass ----------
+function genType4(elZ, custom){
+  let e; if(custom){e=custom;} else { let z=elZ; if(!z){const multi=pool().filter(z=>EL[z].isos.length>=2); const few=multi.filter(z=>EL[z].isos.length<=4); z=pick(Math.random()<0.8&&few.length?few:multi.length?multi:pool());} e=EL[z]; }
+  const isos=e.isos.slice().sort((a,b)=>b.pct-a.pct); const n=isos.length;
+  const fr=isos.map(i=>i.pct/100), pr=isos.map((i,k)=>fr[k]*i.m); const avg=pr.reduce((a,b)=>a+b,0);
+  const altA=isos.reduce((s,i,k)=>s+fr[k]*i.A,0), plain=isos.reduce((s,i)=>s+i.m,0)/n, pctSum=isos.reduce((s,i)=>s+i.pct,0);
+  const ids={s1:uid('s'),s2:uid('s'),s3:uid('s'),s4:uid('s'),avg:uid('f'),ar:uid('f'),aru:uid('f'),mm:uid('f'),mmu:uid('f'),f:isos.map(()=>uid('f')),p:isos.map(()=>uid('f'))};
+  const nm=e.name; const rows=isos.map((i,k)=>`<tr><td>${isoName(i.A,e.sym)}</td><td>${fmt(i.m,6)}</td><td>${i.pct}</td></tr>`).join('');
+  const chainF=isos.map((i,k)=>`(${fld(isoName(i.A,e.sym)+' fraction',numIn(ids.f[k],'narrow'))})`).join(' ');
+  const html=`<h2>Average atomic mass of ${nm}</h2><p>Natural ${nm.toLowerCase()} has these isotopes:</p>
+    <table class="data"><tr><th>Isotope</th><th>Atomic mass (u)</th><th>Abundance (%)</th></tr>${rows}</table>
+    ${Math.abs(pctSum-100)>0.01?`<p class="msg warn">These abundances add up to ${fmt(pctSum,3)}%, not 100%.</p>`:''}
+    ${n===1?`<p class="msg info">${nm} has only one natural isotope. Work through it anyway: the average is just that isotope's mass.</p>`:''}
+    <div class="step" id="${ids.s1}"><div class="stitle">Step 1 · Change each percent abundance to a fraction</div>
+      ${isos.map((i,k)=>fld(isoName(i.A,e.sym),numIn(ids.f[k],'narrow'))).join('')}</div>
+    <div class="step" id="${ids.s2}"><div class="stitle">Step 2 · Multiply each fraction by that isotope's atomic mass</div>
+      <div class="chain">${isos.map((i,k)=>`<span class="fld"><label>${isoName(i.A,e.sym)}: <span class="frv" data-k="${k}">f</span> × ${fmt(i.m,6)} u =</label>${numIn(ids.p[k],'wide')}</span>`).join('<span style="font-size:1.3rem;margin:0 4px">+</span>')}</div></div>
+    <div class="step" id="${ids.s3}"><div class="stitle">Step 3 · Add the products: average atomic mass</div>
+      ${fld('Average atomic mass (u)',numIn(ids.avg,'wide'))}</div>
+    <div class="step" id="${ids.s4}"><div class="stitle">Step 4 · Atomic weight and molar mass (IUPAC)</div>
+      ${fld('Atomic weight, A<sub>r</sub>('+e.sym+')',numIn(ids.ar,'wide'))}${fld('Unit',`<select class="ans" id="${ids.aru}"><option value="">choose…</option><option value="none">no unit</option><option value="u">u</option><option value="g/mol">g/mol</option></select>`)}
+      ${fld('Molar mass, M('+e.sym+')',numIn(ids.mm,'wide'))}${fld('Unit',`<select class="ans" id="${ids.mmu}"><option value="">choose…</option><option value="none">no unit</option><option value="u">u</option><option value="g/mol">g/mol</option></select>`)}</div>`;
+  const chkF=k=>v=>{const x=parseNum(v); if(near(x,fr[k],0.005,0.000005))return{ok:true}; if(near(x,isos[k].pct,0.005))return{ok:false,msg:'That is still a percent. Divide by 100.'};
+    if(near(x,fr[k]/100,0.01))return{ok:false,msg:'Divided by 100 twice? fraction = percent ÷ 100.'}; return{ok:false,msg:'fraction = percent ÷ 100.'};};
+  const okVsAlt=(x,want,alt,tolAbs)=>Math.abs(x-want)<=tolAbs&&(Math.abs(x-want)<Math.abs(x-alt)||Math.abs(want-alt)<tolAbs/2);
+  const chkP=k=>v=>{const x=parseNum(v), want=pr[k], alt=fr[k]*isos[k].A; if(okVsAlt(x,want,alt,Math.max(Math.abs(want)*0.0005,0.000005)))return{ok:true};
+    if(near(x,fr[k]*isos[k].A,0.002)&&Math.abs(isos[k].A-isos[k].m)>0.0005)return{ok:false,msg:'You used the mass number. Use the atomic mass from the table.'};
+    if(near(x,want*100,0.01))return{ok:false,msg:'100 times too big: use the fraction, not the percent.'}; return{ok:false,msg:`fraction × atomic mass = ${fmt(fr[k],6).replace(/0+$/,'')} × ${fmt(isos[k].m,6)}.`};};
+  const chkAvg=v=>{const x=parseNum(v); const dC=Math.abs(x-avg), dA=Math.abs(x-altA);
+    if(okVsAlt(x,avg,altA,0.01))return{ok:true};
+    if(dA<dC&&dA<=0.01)return{ok:false,msg:'That matches a weighted average of the mass numbers. Use the atomic masses.'};
+    if(near(x,avg*100,0.01))return{ok:false,msg:'100 times too big: use fractions, not percents.'};
+    if(n>1&&near(x,plain,0.0005))return{ok:false,msg:'That is a plain average. Weight each isotope by its abundance (add the products from Step 2).'};
+    const lo=Math.min(...isos.map(i=>i.m)), hi=Math.max(...isos.map(i=>i.m)); if(x<lo||x>hi)return{ok:false,msg:`The average must lie between the lightest (${fmt(lo,3)} u) and heaviest (${fmt(hi,3)} u) isotope. Add the products from Step 2.`};
+    return{ok:false,msg:'Add all the products from Step 2.'};};
+  const chkAr=v=>{const x=parseNum(v); if(okVsAlt(x,avg,altA,0.01))return{ok:true}; return{ok:false,msg:'Ar has the same value as the average atomic mass in u.'};};
+  const chkMM=v=>{const x=parseNum(v); if(okVsAlt(x,avg,altA,0.01))return{ok:true}; if(near(x,avg*U_G,0.01))return{ok:false,msg:'That is the mass of one average atom in grams. A mole of atoms is N_A times more: the molar mass has the same number as the average mass in u.'}; return{ok:false,msg:'Because N_A × 1 u = 1 g/mol, the molar mass has the same number as the average atomic mass in u.'};};
+  const chkAru=v=>v==='none'?{ok:true}:{ok:false,msg:'IUPAC defines atomic weight as a ratio to 1 u, so it has no unit.'};
+  const chkMMu=v=>v==='g/mol'?{ok:true}:{ok:false,msg:'Molar mass is the mass per mole: g/mol.'};
+  const most=isos[0];
+  const intv=!custom&&INTERVALS[e.sym];
+  return{html,steps:[
+    {id:ids.s1,fields:isos.map((i,k)=>({id:ids.f[k],label:isoName(i.A,e.sym)+' fraction',check:chkF(k),show:String(+fr[k].toPrecision(6))})),
+     after:()=>{document.querySelectorAll('.frv').forEach(s=>{const k=+s.dataset.k; if(document.getElementById(ids.p[k]))s.textContent=String(+fr[k].toPrecision(6));}); return '';}},
+    {id:ids.s2,fields:isos.map((i,k)=>({id:ids.p[k],label:isoName(i.A,e.sym)+' product',check:chkP(k),show:fmt(pr[k],6)}))},
+    {id:ids.s3,fields:[{id:ids.avg,label:'Average',check:chkAvg,show:fmt(avg,4)}],
+     after:()=>n>1?`<div class="msg info">Check: ${fmt(avg,3)} u lies between ${fmt(Math.min(...isos.map(i=>i.m)),3)} and ${fmt(Math.max(...isos.map(i=>i.m)),3)} u and is closest to ${isoName(most.A,e.sym)} (${fmt(most.m,3)} u), the most abundant isotope (${most.pct}%).</div>`:''},
+    {id:ids.s4,fields:[{id:ids.ar,label:'Ar',check:chkAr,show:fmt(avg,4)},{id:ids.aru,label:'Ar unit',check:chkAru,show:'none'},{id:ids.mm,label:'Molar mass',check:chkMM,show:fmt(avg,4)},{id:ids.mmu,label:'Molar mass unit',check:chkMMu,show:'g/mol'}]}],
+    done:()=>`<div class="result"><b>Result:</b> average atomic mass = ${fmt(avg,4)} u, so A<sub>r</sub>(${e.sym}) = ${fmt(avg,4)} and M(${e.sym}) = ${fmt(avg,4)} g/mol.
+      ${custom?'':`<br>IUPAC standard atomic weight: <b>${e.Ar}</b>${intv?` (conventional value; IUPAC range ${intv})`:''}.`}
+      ${!custom&&e.sym==='Li'?'<br>Lithium: the representative isotope data give 6.968, but IUPAC lists 6.94 because much commercial lithium has an altered ⁶Li content. See Overview §8.':''}
+      ${!custom&&e.sym!=='Li'?rangeNote(e,avg):''}</div>`};
+}
+
+function rangeNote(e,avg){const iv=INTERVALS[e.sym];
+  if(iv){const [lo,hi]=iv.slice(1,-1).split(',').map(Number); return (avg>=lo&&avg<=hi)?`<br>Your value lies inside IUPAC's range for ${e.sym}. The single conventional value ${e.Ar} is for everyday use (Overview §8).`:'';}
+  const dec=(String(e.Ar).split('.')[1]||'').length; return Math.abs(avg-e.Ar)>1.5*Math.pow(10,-dec)?`<br>Your calculated value differs slightly from the periodic-table value; the isotope data here are representative values for natural samples.`:'';}
+// ---------- Teaching tab ----------
+let tType=1;
+const tElem=document.getElementById('tElem');
+function fillElemSelect(){const cur=tElem.value; let h='<option value="">Random (from pool)</option>';
+  Object.values(EL).filter(e=>e.isos.length).forEach(e=>{h+=`<option value="${e.Z}">${e.Z} · ${e.sym} · ${e.name}${e.isos.length===1?' (1 isotope)':''}</option>`;});
+  if(S.custom.length){h+='<optgroup label="Custom (type 4)">'+S.custom.map((c,i)=>`<option value="c${i}">${c.name}</option>`).join('')+'</optgroup>';}
+  tElem.innerHTML=h; if([...tElem.options].some(o=>o.value===cur))tElem.value=cur;}
+const NOTES={1:'Read A, Z, the symbol and the charge; count protons, neutrons and electrons.',2:'Decide which quantity a number is, and its unit.',3:'Find a nuclide\'s atomic mass in u from a ratio to ¹²C or from grams.',4:'Weighted average of isotope masses → atomic weight → molar mass.'};
+function newTeach(){const v=tElem.value; let p;
+  if(v.startsWith('c')){ if(tType!==4){setType(4);} p=genType4(null,S.custom[+v.slice(1)]); }
+  else{const z=v?+v:null; p=[null,genType1,genType2,genType3,genType4][tType](z);}
+  runProblem(document.getElementById('tProblem'),p,'teach');}
+function setType(t){tType=t; document.querySelectorAll('#typeBar button').forEach(b=>b.classList.toggle('active',+b.dataset.type===t)); document.getElementById('tTypeNote').textContent=NOTES[t];}
+document.querySelectorAll('#typeBar button').forEach(b=>b.onclick=()=>{setType(+b.dataset.type); newTeach();});
+document.getElementById('tNew').onclick=newTeach;
+tElem.onchange=newTeach;
+
+// ---------- Test tab ----------
+let T=null;
+function testTypesNote(){document.getElementById('testN').textContent=S.n; const names={1:'reading symbols',2:'which number is it',3:'atomic mass in u',4:'average atomic mass'};
+  document.getElementById('testTypesNote').textContent='Problem types: '+S.types.map(t=>names[t]).join(', ')+'.';}
+function startTest(){ if(!S.types.length){alert('No problem types are selected in the Instructor tab.');return;}
+  T={i:0,right:0,total:0,list:[]};
+  for(let k=0;k<S.n;k++)T.list.push(S.types[k%S.types.length]); shuffle(T.list);
+  document.getElementById('testStart').classList.add('hidden'); document.getElementById('testDone').classList.add('hidden'); document.getElementById('testRun').classList.remove('hidden'); nextTest();}
+function nextTest(){ if(T.i>=T.list.length){endTest();return;}
+  const t=T.list[T.i]; let p;
+  if(t===4&&S.useCustom&&S.custom.length&&Math.random()<0.4)p=genType4(null,pick(S.custom)); else p=[null,genType1,genType2,genType3,genType4][t](null);
+  document.getElementById('testProg').textContent=`Problem ${T.i+1} of ${T.list.length}`; updScore();
+  const nb=document.getElementById('testNext'); nb.disabled=true; nb.textContent=T.i===T.list.length-1?'Finish':'Next problem';
+  runProblem(document.getElementById('testProblem'),p,'test',ok=>{T.total++; if(ok)T.right++; updScore();},()=>{nb.disabled=false;});
+  T.i++;}
+function updScore(){document.getElementById('testScore').textContent=`Right on first try: ${T.right} / ${T.total}`;}
+function endTest(){document.getElementById('testRun').classList.add('hidden'); const d=document.getElementById('testDone'); d.classList.remove('hidden');
+  const pct=T.total?Math.round(100*T.right/T.total):0;
+  d.innerHTML=`<h2>Test complete</h2><p class="score" style="font-size:1.2rem">${T.right} of ${T.total} entries right on the first try (${pct}%).</p><button class="btn primary" id="testAgain">Take another test</button>`;
+  document.getElementById('testAgain').onclick=startTest;}
+document.getElementById('testGo').onclick=startTest;
+document.getElementById('testNext').onclick=nextTest;
+
+// ---------- Periodic table panel ----------
+let ptSel=null;
+function buildGrid(grid,onClick,isOff){grid.innerHTML=''; for(let r=1;r<=5;r++)for(let c=1;c<=18;c++){const e=Object.values(EL).find(x=>{const p=pos(x.Z);return p[0]===r&&p[1]===c;});
+  const d=document.createElement('div'); if(!e){d.style.visibility='hidden';grid.appendChild(d);continue;}
+  d.className='pte '+cat(e.sym)+(isOff&&isOff(e)?' off':''); d.innerHTML=`${e.Z}<b>${e.sym}</b>${e.isos.length?(+e.Ar.toFixed(3)):'['+Math.round(e.Ar)+']'}`; d.title=e.name; d.onclick=()=>onClick(e,d); grid.appendChild(d);}}
+function ptInfo(e){const inTest=document.getElementById('page-test').classList.contains('show');
+  let h=`<b>${e.name}</b> (${e.sym}) · Z = ${e.Z} · standard atomic weight A<sub>r</sub> = ${e.Ar}${INTERVALS[e.sym]?` <span class="muted">(range ${INTERVALS[e.sym]})</span>`:''}`;
+  if(!e.isos.length)h=`<b>${e.name}</b> (${e.sym}) · Z = ${e.Z} · no natural isotopes, so no standard atomic weight (most stable isotope ⁹⁸Tc).`; else if(!inTest)h+='<br>Natural isotopes: '+e.isos.map(i=>`<span class="pill">${isoName(i.A,e.sym)} ${fmt(i.m,6)} u, ${i.pct}%</span>`).join(' ');
+  document.getElementById('ptInfo').innerHTML=h;}
+buildGrid(document.getElementById('ptGrid'),(e,d)=>{document.querySelectorAll('#ptGrid .pte').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');ptInfo(e);});
+function ptPad(){document.querySelector('main').style.paddingBottom=document.getElementById('ptPanel').classList.contains('open')?(document.getElementById('ptPanel').offsetHeight+40)+'px':'';}
+document.getElementById('ptBtn').onclick=()=>{document.getElementById('ptPanel').classList.toggle('open');ptPad();};
+document.getElementById('ptClose').onclick=()=>{document.getElementById('ptPanel').classList.remove('open');ptPad();};
+
+// ---------- Instructor ----------
+function buildInstructor(){
+  document.getElementById('iN').value=S.n;
+  const names={1:'1 · Read the symbol',2:'2 · Which number is it?',3:'3 · Atomic mass in u',4:'4 · Average atomic mass'};
+  document.getElementById('iTypes').innerHTML=[1,2,3,4].map(t=>`<label class="row"><input type="checkbox" data-t="${t}" ${S.types.includes(t)?'checked':''}> ${names[t]}</label>`).join('');
+  document.querySelectorAll('#iTypes input').forEach(c=>c.onchange=()=>{S.types=[...document.querySelectorAll('#iTypes input:checked')].map(x=>+x.dataset.t); saveSettings(); testTypesNote();});
+  buildGrid(document.getElementById('iGrid'),(e,d)=>{ if(!e.isos.length)return; const i=S.pool.indexOf(e.Z); if(i>=0)S.pool.splice(i,1); else S.pool.push(e.Z); d.classList.toggle('off'); saveSettings();},e=>!S.pool.includes(e.Z)||!e.isos.length);
+  document.getElementById('iUseCustom').checked=S.useCustom; renderCustom();}
+function renderCustom(){document.getElementById('iList').innerHTML=S.custom.length?'<h3>Saved custom problems</h3>'+S.custom.map((c,i)=>`<div class="row" style="margin:4px 0"><b>${c.name}</b> (${c.sym}): ${c.isos.map(x=>isoName(x.A,c.sym)+' '+x.m+' u, '+x.pct+'%').join('; ')} <button class="btn small" data-del="${i}">Delete</button></div>`).join(''):'';
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.custom.splice(+b.dataset.del,1);saveSettings();renderCustom();fillElemSelect();});}
+document.getElementById('iN').onchange=e=>{S.n=Math.max(1,Math.min(40,parseInt(e.target.value)||8)); saveSettings(); testTypesNote();};
+document.getElementById('iAll').onclick=()=>{S.pool=DEFAULTS.pool.slice();saveSettings();buildInstructor();};
+document.getElementById('iNone').onclick=()=>{S.pool=[];saveSettings();buildInstructor();};
+document.getElementById('iMain').onclick=()=>{S.pool=DEFAULTS.pool.filter(z=>{const c=pos(z)[1];return c<=2||c>=13;});saveSettings();buildInstructor();};
+document.getElementById('iUseCustom').onchange=e=>{S.useCustom=e.target.checked;saveSettings();};
+document.getElementById('iAdd').onclick=()=>{const msg=document.getElementById('iMsg'); msg.innerHTML=''; const groups={}; let bad=0;
+  document.getElementById('iCsv').value.split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const p=l.split(/\t|,/).map(s=>s.trim()); if(p.length<5){bad++;return;}
+    const [name,sym,A,m,pct]=p; const a=parseInt(A), mm=parseNum(m), pc=parseNum(pct); if(!name||!sym||!(a>0)||!(mm>0)||!(pc>0)){bad++;return;}
+    (groups[name]=groups[name]||{name,sym,isos:[]}).isos.push({A:a,m:mm,pct:pc});});
+  const gs=Object.values(groups); gs.forEach(g=>S.custom.push(g)); saveSettings(); renderCustom(); fillElemSelect();
+  gs.forEach(g=>{const s=g.isos.reduce((a,b)=>a+b.pct,0); if(Math.abs(s-100)>0.05)msg.innerHTML+=`<div class="msg warn">${g.name}: abundances add to ${s.toFixed(3)}%, not 100%.</div>`;});
+  msg.innerHTML+=`<div class="msg ${gs.length?'ok':'warn'}">Added ${gs.length} problem${gs.length===1?'':'s'}.${bad?` ${bad} line(s) could not be read.`:''}</div>`;};
+document.getElementById('iExport').onclick=()=>{document.getElementById('iJson').value=JSON.stringify(S,null,1);};
+document.getElementById('iCopy').onclick=()=>{const t=document.getElementById('iJson'); if(!t.value)t.value=JSON.stringify(S,null,1); t.select(); try{navigator.clipboard.writeText(t.value);}catch(e){document.execCommand('copy');}};
+document.getElementById('iImport').onclick=()=>{try{const j=JSON.parse(document.getElementById('iJson').value); S=Object.assign({},DEFAULTS,j); saveSettings(); refreshAll(); alert('Settings imported.');}catch(e){alert('That is not valid JSON.');}};
+document.getElementById('iReset').onclick=()=>{if(!confirm('Reset all instructor settings and delete custom problems?'))return; S=JSON.parse(JSON.stringify(DEFAULTS)); try{localStorage.removeItem('awb-settings');}catch(e){} refreshAll();};
+
+// ---------- tabs & init ----------
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tabpage').forEach(p=>p.classList.toggle('show',p.id==='page-'+b.dataset.tab)); window.scrollTo(0,0);});
+function renderOverviewSymbols(){document.getElementById('ovSym').outerHTML=nucHTML(37,17,'Cl',-1,'big');
+  document.querySelectorAll('[data-nuc]').forEach(s=>{const [A,Z,X,q]=s.dataset.nuc.split(','); s.outerHTML=nucHTML(A,Z,X,+q,'inl');});}
+function refreshAll(){fillElemSelect(); buildInstructor(); testTypesNote();}
+renderOverviewSymbols(); refreshAll(); setType(1); newTeach(); loadRepoSettings();
+</script>
+</body>
+</html>
